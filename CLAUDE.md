@@ -1,0 +1,10 @@
+# SelfStudy TOEIC
+
+Web app tự học TOEIC cho người Việt, PWA tĩnh trong `app/` (vanilla JS, không build). Xem hiến pháp `.specify/memory/constitution.md` và quy trình `docs/WORKFLOW.md`.
+
+- Chạy thử: `npm start` rồi mở http://localhost:8080
+- Test: `npm test` (node --test)
+- Khi sửa/thêm file trong `app/`: tăng `VERSION` trong `app/sw.js`, thêm file mới vào `ASSETS` (test sẽ báo nếu thiếu).
+- Nội dung học: `app/data/*.js`. UI/giải thích bằng tiếng Việt; nội dung đề bằng tiếng Anh.
+- Tính năng mới đi theo `/speckit-specify → /speckit-plan → /speckit-tasks → /speckit-implement`; lỗi đi theo `/speckit-bug-assess → /speckit-bug-fix → /speckit-bug-test`.
+- `docs/600-Essential-Words-For-The-TOEIC-Test.pdf` là bản scan (không có lớp chữ); danh sách từ đã được OCR vào `app/data/vocab.js`.

@@ -1,0 +1,15 @@
+name: ✨ Đề xuất tính năng
+description: Ý tưởng mới, sẽ được làm theo quy trình /speckit-specify → plan → tasks → implement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Bạn muốn app làm được gì?
+      placeholder: "Ví dụ: Có bài thi thử 200 câu bấm giờ 2 tiếng và quy đổi ra điểm TOEIC."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Vì sao cần? Bạn sẽ dùng thế nào?
