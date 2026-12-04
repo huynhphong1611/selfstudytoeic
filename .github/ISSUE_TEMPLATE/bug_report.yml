@@ -1,0 +1,39 @@
+name: 🐞 Báo lỗi
+description: Báo một lỗi trong app để xử lý theo quy trình /speckit-bug-assess → fix → test
+labels: [bug]
+body:
+  - type: textarea
+    id: symptom
+    attributes:
+      label: Lỗi là gì?
+      description: Mô tả ngắn điều bạn thấy sai.
+      placeholder: "Ví dụ: Bấm 'Nhớ' ở thẻ từ cuối cùng thì màn hình trắng."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước để lặp lại lỗi
+      placeholder: |
+        1. Vào Từ vựng → Học từ mới
+        2. Chấm 'Nhớ' cho cả 10 thẻ
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kết quả mong muốn
+  - type: dropdown
+    id: device
+    attributes:
+      label: Thiết bị
+      options: [iPhone (đã thêm vào MH chính), iPhone Safari, Android, Máy tính - Chrome, Máy tính - Safari, Khác]
+    validations:
+      required: true
+  - type: input
+    id: slug
+    attributes:
+      label: Tên ngắn cho lỗi (slug)
+      description: Dùng làm thư mục .specify/bugs/<slug>/
+      placeholder: flashcard-blank-screen

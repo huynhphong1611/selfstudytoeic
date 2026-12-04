@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TOEIC Tự Học</title>
+  <meta name="description" content="Tự học TOEIC cho người Việt: 600 từ vựng, ngữ pháp, phát âm, luyện Reading và Listening. Dùng offline.">
+  <meta name="theme-color" content="#0f3d3e" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1416" media="(prefers-color-scheme: dark)">
+  <!-- iOS: thêm vào Màn hình chính để chạy như app -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TOEIC">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <nav class="sidebar" aria-label="Điều hướng chính">
+      <a class="brand" href="#/"><span class="brand-mark">T</span><span>TOEIC<br><small>Tự Học</small></span></a>
+      <div class="nav-links" id="nav"></div>
+    </nav>
+    <main id="view" tabindex="-1"></main>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Thanh điều hướng"></nav>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
