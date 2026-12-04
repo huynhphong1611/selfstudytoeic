@@ -52,5 +52,6 @@
 
 - [ ] Bộ đề full test 200 câu có bấm giờ 120 phút và quy đổi điểm ước lượng
 - [ ] Thêm từ vựng ngoài 600 từ (từ hay gặp trong đề ETS gần đây)
+- [x] Âm thanh cho từng ký hiệu trong bảng IPA (v1.1.0, tạo bằng `tools/gen-ipa-audio.py`)
 - [ ] Ảnh thật cho Part 1
 - [ ] Nhắc học hằng ngày (Web Push trên iOS 16.4+)

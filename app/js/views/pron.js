@@ -3,6 +3,7 @@ import { store } from '../store.js';
 import { esc, shuffle, wordSimilarity } from '../util.js';
 import { speak, listen, recognitionSupported } from '../speech.js';
 import { runQuiz } from '../quiz.js';
+import { playClip, ipaAudioUrl } from '../audio.js';
 import { bindSay } from './vocab.js';
 
 export function pronHome(root) {
@@ -19,21 +20,30 @@ export function pronHome(root) {
 }
 
 export function pronIPA(root) {
-  const cell = (x) => `<button class="ipa-cell" data-ex="${esc(x.ex.join(', '))}" data-tip="${esc(x.tip)}"><div class="sym">/${esc(x.s)}/</div><div class="exs">${esc(x.ex.join(' · '))}</div></button>`;
+  const cell = (x) => `<div class="ipa-cell" data-sym="${esc(x.s)}">
+      <button class="ipa-main" data-play aria-label="Nghe âm /${esc(x.s)}/"><span class="sym">/${esc(x.s)}/</span><span class="ipa-spk" aria-hidden="true">🔊</span></button>
+      <div class="exs">${x.ex.map((w) => `<button class="ipa-word" data-say="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+      <div class="tip hidden">💡 ${esc(x.tip)}</div>
+    </div>`;
   root.innerHTML = `
     <a class="back" href="#/pron">‹ Phát âm</a>
     <h1>Bảng phiên âm IPA</h1>
-    <p class="lede">Chạm vào một âm để nghe ví dụ và xem mẹo phát âm. Phiên âm của 600 từ vựng trong app dùng đúng các ký hiệu này.</p>
+    <p class="lede">Chạm vào <b>ký hiệu</b> để nghe âm đó và xem mẹo phát âm, chạm vào <b>từ ví dụ</b> để nghe cả từ. Phiên âm của 600 từ vựng trong app dùng đúng các ký hiệu này.</p>
     <h2>Nguyên âm đơn</h2><div class="ipa-grid">${VOWELS.map(cell).join('')}</div>
     <h2 class="mt">Nguyên âm đôi</h2><div class="ipa-grid">${DIPHTHONGS.map(cell).join('')}</div>
     <h2 class="mt">Phụ âm</h2><div class="ipa-grid">${CONSONANTS.map(cell).join('')}</div>
-    <p class="small muted mt">Ký hiệu <b>ˈ</b> đứng trước âm tiết được nhấn trọng âm chính; <b>ː</b> nghĩa là âm kéo dài.</p>`;
-  root.querySelectorAll('.ipa-cell').forEach((b) => (b.onclick = async () => {
-    const open = b.querySelector('.tip');
-    root.querySelectorAll('.ipa-cell .tip').forEach((t) => t.remove());
-    if (!open) b.insertAdjacentHTML('beforeend', `<div class="tip">💡 ${b.dataset.tip}</div>`);
-    for (const w of b.dataset.ex.split(', ')) { await speak(w, { rate: 0.8 }); await new Promise((r) => setTimeout(r, 250)); }
-  }));
+    <p class="small muted mt">Âm phụ âm bật (p, b, t, d, k, g...) được đọc kèm một âm /ə/ rất nhẹ để nghe rõ. Ký hiệu <b>ˈ</b> đứng trước âm tiết được nhấn trọng âm chính; <b>ː</b> nghĩa là âm kéo dài. Trên iPhone, tắt chế độ im lặng để nghe được.</p>`;
+  bindSay(root);
+  root.querySelectorAll('.ipa-cell').forEach((c) => {
+    const btn = c.querySelector('[data-play]');
+    btn.onclick = async () => {
+      root.querySelectorAll('.ipa-cell').forEach((o) => { if (o !== c) { o.classList.remove('open'); o.querySelector('.tip').classList.add('hidden'); } });
+      c.classList.add('open', 'playing');
+      c.querySelector('.tip').classList.remove('hidden');
+      await playClip(ipaAudioUrl(c.dataset.sym));
+      c.classList.remove('playing');
+    };
+  });
 }
 
 export function pronPairs(root) {
