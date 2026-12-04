@@ -68,3 +68,15 @@ test('service worker cache đủ mọi file của app', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
   for (const f of files) assert.ok(sw.includes(`'${f}'`), `sw.js chưa cache ${f}`);
 });
+
+test('bảng IPA: mỗi âm có file âm thanh', async () => {
+  const { VOWELS, DIPHTHONGS, CONSONANTS } = await import('../app/data/pronunciation.js');
+  const dir = new URL('../app/audio/ipa/', import.meta.url).pathname;
+  const files = new Set(readdirSync(dir));
+  const all = [...VOWELS, ...DIPHTHONGS, ...CONSONANTS];
+  assert.equal(all.length, 44);
+  for (const x of all) {
+    const name = [...x.s].map((c) => c.codePointAt(0).toString(16)).join('-') + '.mp3';
+    assert.ok(files.has(name), `thiếu âm thanh cho /${x.s}/ (${name})`);
+  }
+});

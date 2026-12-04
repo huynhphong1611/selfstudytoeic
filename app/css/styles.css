@@ -188,13 +188,17 @@ input[type=range] { width: 100%; accent-color: var(--brand-2); }
 .prose .note { background: color-mix(in srgb, var(--accent) 14%, var(--paper)); border-radius: 10px; padding: 10px 12px; border-left: 4px solid var(--accent); }
 .prose u { text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
-.ipa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.ipa-cell { text-align: left; appearance: none; border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 10px; cursor: pointer; }
-.ipa-cell .sym { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; color: var(--brand); }
-.ipa-cell .exs { font-size: .85rem; color: var(--muted); }
-.ipa-cell.open { grid-column: 1 / -1; }
-.ipa-cell .tip { font-size: .9rem; margin-top: 6px; }
-
+.ipa-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ipa-cell { border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 8px 10px 10px; transition: border-color .15s, box-shadow .15s; }
+.ipa-cell.open { border-color: var(--brand-2); box-shadow: var(--shadow); }
+.ipa-main { appearance: none; border: 0; background: transparent; padding: 2px 0; width: 100%; display: flex; align-items: center; justify-content: space-between; cursor: pointer; min-height: 44px; }
+.ipa-cell .sym { font-family: var(--serif); font-size: 1.6rem; font-weight: 700; color: var(--brand); }
+.ipa-spk { width: 34px; height: 34px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-size: .9rem; transition: transform .15s; }
+.ipa-cell.playing .ipa-spk { background: var(--accent); transform: scale(1.12); }
+.ipa-cell .exs { display: flex; flex-wrap: wrap; gap: 4px; }
+.ipa-word { appearance: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 3px 10px; font-size: .85rem; color: var(--muted); cursor: pointer; min-height: 32px; }
+.ipa-word:active { background: var(--chip); }
+.ipa-cell .tip { font-size: .9rem; margin-top: 8px; }
 .segmented { display: flex; background: var(--chip); border-radius: 12px; padding: 3px; gap: 3px; }
 .segmented button { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 8px; font-weight: 600; cursor: pointer; font-size: .88rem; min-height: 38px; }
 .segmented button.on { background: var(--paper); box-shadow: var(--shadow); }
