@@ -12,6 +12,8 @@ export function ipaAudioUrl(sym) {
 function context() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
+  // Safari 17+: cho phép phát cả khi iPhone đang ở chế độ im lặng.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   if (!ctx) ctx = new AC();
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
