@@ -1,6 +1,6 @@
 // Service worker: cache toàn bộ app để học offline.
 // Khi sửa bất kỳ file nào trong app/, hãy tăng VERSION để người dùng nhận bản mới.
-const VERSION = 'v1.2.0';
+const VERSION = 'v1.2.1';
 const CACHE = `toeic-${VERSION}`;
 const ASSETS = [
   './',

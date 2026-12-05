@@ -68,3 +68,9 @@ export function h(html) {
 export function pct(n, d) {
   return d ? Math.round((n / d) * 100) : 0;
 }
+
+/** Hai hash có cùng trang không ('#/', '#' và '' đều là trang chủ). */
+export function isSameRoute(href, hash) {
+  const norm = (h) => (h || '').replace(/^#/, '').split('?')[0].replace(/\/$/, '') || '/';
+  return norm(href) === norm(hash);
+}

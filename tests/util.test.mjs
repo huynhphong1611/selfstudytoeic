@@ -23,3 +23,11 @@ test('todayKey và esc', () => {
   assert.equal(todayKey(new Date(2026, 0, 5)), '2026-01-05');
   assert.equal(esc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
 });
+test('isSameRoute: nhận ra liên kết trỏ tới trang đang mở', async () => {
+  const { isSameRoute } = await import('../app/js/util.js');
+  assert.equal(isSameRoute('#/grammar/word-forms', '#/grammar/word-forms'), true);
+  assert.equal(isSameRoute('#/', ''), true);
+  assert.equal(isSameRoute('#/', '#'), true);
+  assert.equal(isSameRoute('#/pron/pairs/', '#/pron/pairs'), true);
+  assert.equal(isSameRoute('#/grammar', '#/grammar/word-forms'), false);
+});
