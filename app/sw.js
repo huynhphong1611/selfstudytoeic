@@ -1,6 +1,6 @@
 // Service worker: cache toàn bộ app để học offline.
 // Khi sửa bất kỳ file nào trong app/, hãy tăng VERSION để người dùng nhận bản mới.
-const VERSION = 'v1.1.1';
+const VERSION = 'v1.2.0';
 const CACHE = `toeic-${VERSION}`;
 const ASSETS = [
   './',
@@ -24,6 +24,7 @@ const ASSETS = [
   'data/pronunciation.js',
   'data/reading.js',
   'data/vocab.js',
+  'audio/clips.js',
   'audio/ipa/14b.mp3',
   'audio/ipa/251-2d0.mp3',
   'audio/ipa/252.mp3',
@@ -79,16 +80,66 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('toeic-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const keys = (await caches.keys()).filter((k) => k.startsWith('toeic-') && k !== CACHE);
+    const cur = await caches.open(CACHE);
+    for (const k of keys) {
+      // Giữ lại file âm thanh đã tải ở phiên bản trước để không phải tải lại.
+      const old = await caches.open(k);
+      for (const req of await old.keys()) if (req.url.includes('/audio/tts/') && !(await cur.match(req))) await cur.put(req, await old.match(req));
+      await caches.delete(k);
+    }
+    await self.clients.claim();
+  })());
 });
+
+// File âm thanh từ/câu (audio/tts/) không cache sẵn khi cài (≈11 MB) mà cache khi phát lần đầu
+// hoặc khi bấm "Tải toàn bộ âm thanh" trong trang Tiến độ.
+
+// Safari gửi yêu cầu Range khi phát <audio>; trả về 206 từ bản đã cache để phát được offline.
+async function rangeResponse(res, rangeHeader) {
+  const buf = await res.arrayBuffer();
+  const m = /bytes=(\d*)-(\d*)/.exec(rangeHeader || '');
+  const size = buf.byteLength;
+  let start = m && m[1] ? +m[1] : 0;
+  let end = m && m[2] ? +m[2] : size - 1;
+  if (m && !m[1] && m[2]) { start = Math.max(0, size - +m[2]); end = size - 1; }
+  end = Math.min(end, size - 1);
+  return new Response(buf.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Range': `bytes ${start}-${end}/${size}`,
+      'Content-Length': String(end - start + 1),
+      'Accept-Ranges': 'bytes',
+    },
+  });
+}
+
+async function fullResponse(cache, url) {
+  const hit = await cache.match(url);
+  if (hit) return hit;
+  const res = await fetch(url);
+  if (res.ok && res.status === 200) await cache.put(url, res.clone());
+  return res;
+}
 
 // Cache-first cho file tĩnh, có cập nhật nền (stale-while-revalidate).
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+
+  if (url.pathname.includes('/audio/')) {
+    e.respondWith(caches.open(CACHE).then(async (cache) => {
+      const clean = url.origin + url.pathname;
+      const res = await fullResponse(cache, clean);
+      const range = req.headers.get('range');
+      return range && res.ok ? rangeResponse(res, range) : res;
+    }).catch(() => new Response('', { status: 504 })));
+    return;
+  }
+
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(req, { ignoreSearch: true });

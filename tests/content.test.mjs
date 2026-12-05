@@ -64,7 +64,7 @@ test('phát âm: cặp âm có 2 từ khác nhau, bài trọng âm hợp lệ', 
 test('service worker cache đủ mọi file của app', () => {
   const root = new URL('../app/', import.meta.url).pathname;
   const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-  const files = walk(root).map((p) => relative(root, p).replaceAll('\\', '/')).filter((f) => f !== 'sw.js');
+  const files = walk(root).map((p) => relative(root, p).replaceAll('\\', '/')).filter((f) => f !== 'sw.js' && !f.startsWith('audio/tts/'));
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
   for (const f of files) assert.ok(sw.includes(`'${f}'`), `sw.js chưa cache ${f}`);
 });
@@ -79,4 +79,15 @@ test('bảng IPA: mỗi âm có file âm thanh', async () => {
     const name = [...x.s].map((c) => c.codePointAt(0).toString(16)).join('-') + '.mp3';
     assert.ok(files.has(name), `thiếu âm thanh cho /${x.s}/ (${name})`);
   }
+});
+
+test('âm thanh ghi sẵn: mọi từ, câu ví dụ, bài nghe đều có file', async () => {
+  const { CLIPS } = await import('../app/audio/clips.js');
+  const dir = new URL('../app/audio/tts/', import.meta.url).pathname;
+  const files = new Set(readdirSync(dir));
+  for (const f of Object.values(CLIPS)) assert.ok(files.has(f + '.mp3'), `thiếu ${f}.mp3`);
+  assert.equal(files.size, new Set(Object.values(CLIPS)).size, 'có file thừa trong audio/tts');
+  for (const w of ALL_WORDS) { assert.ok(CLIPS[w.w], `thiếu âm thanh: ${w.w}`); assert.ok(CLIPS[w.ex], `thiếu âm thanh câu: ${w.ex}`); }
+  for (const c of [...PART3, ...PART4]) for (const [who, t] of c.lines) assert.ok(CLIPS[(who === 'M' ? 'M|' : '') + t], `thiếu: ${t}`);
+  for (const x of PART2) assert.ok(CLIPS[x.q]);
 });
