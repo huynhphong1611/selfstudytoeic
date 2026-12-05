@@ -4,6 +4,7 @@ import { grammarHome, grammarLesson } from './views/grammar.js';
 import { practiceHome, practicePart } from './views/practice.js';
 import { pronHome, pronLesson } from './views/pron.js';
 import { stop } from './speech.js';
+import { isSameRoute } from './util.js';
 
 const NAV = [
   { href: '#/', ico: '🏠', label: 'Hôm nay', match: /^\/?$/ },
@@ -31,6 +32,7 @@ const ROUTES = [
 ];
 
 const view = document.getElementById('view');
+
 
 function renderNav(path) {
   const link = (n) => `<a href="${n.href}" class="${n.match.test(path) ? 'active' : ''}"><span class="ico">${n.ico}</span><span>${n.label}</span></a>`;
@@ -71,6 +73,13 @@ export function toast(msg) {
 applyTheme();
 window.addEventListener('speech-hint', (e) => toast(e.detail));
 window.addEventListener('hashchange', route);
+// Liên kết trỏ tới đúng trang đang mở (vd. nút "Xong"/"Quay lại" sau bài tập ngữ pháp nằm cùng route với bài học)
+// không sinh sự kiện hashchange nên trước đây bấm vào không có tác dụng. Vẽ lại trang trong trường hợp này.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  if (isSameRoute(a.getAttribute('href'), location.hash)) { e.preventDefault(); route(); }
+});
 route();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
