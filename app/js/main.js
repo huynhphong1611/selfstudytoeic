@@ -69,6 +69,7 @@ export function toast(msg) {
 }
 
 applyTheme();
+window.addEventListener('speech-hint', (e) => toast(e.detail));
 window.addEventListener('hashchange', route);
 route();
 

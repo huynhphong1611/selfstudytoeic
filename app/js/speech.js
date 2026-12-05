@@ -2,40 +2,113 @@
 import { store } from './store.js';
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+const IS_IOS = typeof navigator !== 'undefined' &&
+  (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+// Giọng "vui" của Apple (Bubbles, Whisper, Zarvox...) đọc khó nghe hoặc gần như im lặng: loại bỏ.
+const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|pipe|junior|ralph|kathy|princess|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
+
 let voices = [];
-function loadVoices() { voices = synth ? synth.getVoices().filter((v) => /^en[-_]/i.test(v.lang)) : []; }
-if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+function loadVoices() {
+  voices = synth ? synth.getVoices().filter((v) => /^en[-_]/i.test(v.lang) && !NOVELTY.test(v.name)) : [];
+}
+if (synth) {
+  loadVoices();
+  if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices);
+  else synth.onvoiceschanged = loadVoices;
+}
 
 export const ttsSupported = () => !!synth;
 
-function pickVoice(lang, gender) {
-  const list = voices.filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang.toLowerCase()));
-  const pool = list.length ? list : voices;
+/** Chọn giọng. Trên iOS chỉ chọn giọng có sẵn trên máy (localService); nếu không chắc thì để iOS tự chọn theo lang. */
+export function pickVoice(list, lang, gender, ios = IS_IOS) {
+  const norm = (l) => l.replace('_', '-').toLowerCase();
+  let pool = list.filter((v) => norm(v.lang).startsWith(lang.toLowerCase()));
+  if (ios) pool = pool.filter((v) => v.localService !== false);
   if (!pool.length) return null;
-  const female = /samantha|karen|moira|tessa|serena|victoria|allison|ava|susan|zira|female|kate|catherine|fiona|libby|sonia|jenny|aria/i;
+  const female = /samantha|karen|moira|tessa|serena|victoria|allison|ava|susan|zira|female|kate|catherine|fiona|libby|sonia|jenny|aria|martha|nicky/i;
   const male = /daniel|alex|fred|tom|aaron|arthur|oliver|gordon|david|mark|male|guy|ryan|lee|rishi/i;
-  if (gender === 'W') return pool.find((v) => female.test(v.name)) || pool[0];
-  if (gender === 'M') return pool.find((v) => male.test(v.name)) || pool[Math.min(1, pool.length - 1)];
-  return pool[0];
+  if (gender === 'W') return pool.find((v) => female.test(v.name)) || (ios ? null : pool[0]);
+  if (gender === 'M') return pool.find((v) => male.test(v.name)) || (ios ? null : pool[Math.min(1, pool.length - 1)]);
+  if (ios) return pool.find((v) => v.default) || null; // để iOS dùng giọng mặc định của ngôn ngữ
+  return pool.find((v) => v.default) || pool[0];
 }
 
-/** Đọc một câu. Trả về Promise khi đọc xong. */
+// iOS chỉ cho phát giọng đọc lần đầu khi đang trong một lần chạm. Mồi một câu rỗng ở lần chạm đầu tiên
+// để các lần phát tự động sau (thẻ từ, bài nghe) không bị chặn.
+let unlocked = false;
+function unlock() {
+  if (unlocked || !synth) return;
+  unlocked = true;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    synth.speak(u);
+  } catch {}
+}
+if (typeof document !== 'undefined' && synth) {
+  // Lắng nghe ở pha bubble: nếu nút vừa bấm đã tự phát âm thì không cần mồi nữa (tránh cancel câu vừa đọc).
+  ['click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
+}
+
+// Safari có thể thu hồi (GC) utterance trước khi đọc xong, làm mất tiếng và không gọi onend: giữ tham chiếu.
+const live = new Set();
+let latest = 0;
+let hintShown = false;
+function hint() {
+  if (hintShown) return;
+  hintShown = true;
+  window.dispatchEvent(new CustomEvent('speech-hint', {
+    detail: IS_IOS
+      ? 'Không nghe thấy tiếng? Gạt nút bên hông iPhone để tắt chế độ im lặng và tăng âm lượng.'
+      : 'Không phát được giọng đọc. Kiểm tra âm lượng hoặc thử trình duyệt khác.',
+  }));
+}
+
+/** Đọc một câu. Trả về Promise khi đọc xong (luôn resolve, kể cả khi lỗi). */
 export function speak(text, { lang, gender, rate } = {}) {
   return new Promise((resolve) => {
-    if (!synth) return resolve();
+    if (!synth || !text) return resolve();
+    unlocked = true;
+    const id = ++latest;
     const s = store.settings();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang || s.accent || 'en-US';
-    const v = pickVoice(u.lang, gender);
-    if (v) u.voice = v;
-    u.rate = rate || s.rate || 0.9;
-    if (gender === 'M' && !v) u.pitch = 0.8;
-    u.onend = u.onerror = () => resolve();
+    const make = () => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang || s.accent || 'en-US';
+      const v = pickVoice(voices, u.lang, gender);
+      if (v) u.voice = v;
+      u.rate = rate || s.rate || 0.9;
+      if (gender === 'M' && !v) u.pitch = 0.85;
+      if (gender === 'W' && !v) u.pitch = 1.1;
+      return u;
+    };
+    let started = false, done = false;
+    const finish = () => { if (done) return; done = true; clearTimeout(guard); resolve(); };
+    const attach = (u) => {
+      live.add(u);
+      u.onstart = () => { started = true; };
+      u.onend = u.onerror = () => { live.delete(u); finish(); };
+    };
+    // Dừng câu đang đọc dở; trên iOS synth có thể bị kẹt ở trạng thái "paused".
+    if (synth.speaking || synth.pending) synth.cancel();
+    if (synth.paused) synth.resume();
+    const u = make(); attach(u);
     synth.speak(u);
+    // Nếu sau 1 giây vẫn chưa bắt đầu (lỗi hay gặp trên iOS), thử lại một lần.
+    setTimeout(() => {
+      if (started || done) return;
+      if (id !== latest) return finish(); // người dùng đã bấm phát câu khác
+      synth.cancel();
+      const u2 = make(); attach(u2);
+      synth.speak(u2);
+      setTimeout(() => { if (!started && !done) { hint(); finish(); } }, 1500);
+    }, 1000);
+    // Chặn treo vô hạn nếu onend không bao giờ được gọi.
+    const guard = setTimeout(finish, 4000 + text.length * 150);
   });
 }
 
-export function stop() { if (synth) synth.cancel(); }
+export function stop() { if (synth && (synth.speaking || synth.pending)) synth.cancel(); }
 
 /** Đọc lần lượt nhiều lượt thoại, đổi giọng nam/nữ. */
 export async function speakLines(lines, opts = {}) {

@@ -68,7 +68,7 @@ export function vocabLesson(root, id) {
       <a class="btn" href="#/vocab/study/lesson-${l.id}">🃏 Học bằng thẻ</a>
       <a class="btn secondary" href="#/vocab/quiz/${l.id}">✍️ Kiểm tra</a>
     </div>
-    <div class="row" style="margin-bottom:8px"><button class="btn ghost small" data-readall>🔊 Nghe cả bài</button></div>
+    <div class="row" style="margin-bottom:8px"><button class="btn ghost small" data-readall>🔊 Nghe cả bài</button>${/iphone|ipad|ipod/i.test(navigator.userAgent) ? '<span class="small muted">Không nghe thấy? Tắt chế độ im lặng (nút gạt bên hông iPhone).</span>' : ''}</div>
     <div class="card">
       ${l.words.map((w) => `
         <div class="word-row">
