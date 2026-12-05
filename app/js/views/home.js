@@ -92,7 +92,11 @@ export function progressView(root, { toast }) {
       <label class="small muted">Số từ mới mỗi ngày: <b data-npd>${s.newPerDay}</b></label>
       <input type="range" min="5" max="30" step="1" value="${s.newPerDay}" data-set="newPerDay">
       <p class="small muted" style="margin:2px 0 12px">Gợi ý: 10 từ/ngày → học xong 600 từ trong 2 tháng.</p>
-      <label class="small muted">Giọng đọc</label>
+      <label class="small muted">Nguồn âm thanh</label>
+      <div class="segmented" data-src>${[['clip', 'File ghi sẵn (khuyên dùng)'], ['tts', 'Giọng đọc của máy']].map(([v, n]) => `<button data-v="${v}" class="${(s.voiceSource || 'clip') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <p class="small muted" style="margin:2px 0 12px">File ghi sẵn phát được trên mọi máy, kể cả iPhone đang để im lặng. Giọng đọc của máy cho phép chọn giọng Mỹ/Anh/Úc nhưng có thể không kêu trên một số iPhone.</p>
+      <div class="row" style="margin-bottom:12px"><button class="btn secondary small" data-dl>⬇️ Tải toàn bộ âm thanh để học offline (~11 MB)</button><span class="small muted" data-dlstat></span></div>
+      <label class="small muted">Giọng đọc của máy</label>
       <div class="segmented" data-accent>${[['en-US', '🇺🇸 Mỹ'], ['en-GB', '🇬🇧 Anh'], ['en-AU', '🇦🇺 Úc']].map(([v, n]) => `<button data-v="${v}" class="${s.accent === v ? 'on' : ''}">${n}</button>`).join('')}</div>
       <label class="small muted mt" style="display:block">Tốc độ đọc: <b data-rate>${s.rate}</b></label>
       <input type="range" min="0.6" max="1.2" step="0.05" value="${s.rate}" data-set="rate">
@@ -110,6 +114,19 @@ export function progressView(root, { toast }) {
     root.querySelector(k === 'rate' ? '[data-rate]' : '[data-npd]').textContent = v;
   }));
   root.querySelectorAll('[data-accent] button').forEach((b) => (b.onclick = () => { store.setSetting('accent', b.dataset.v); progressView(root, { toast }); import('../speech.js').then((m) => m.speak('Welcome to your TOEIC practice.')); }));
+  root.querySelectorAll('[data-src] button').forEach((b) => (b.onclick = () => { store.setSetting('voiceSource', b.dataset.v); progressView(root, { toast }); import('../speech.js').then((m) => m.speak('Welcome to your TOEIC practice.')); }));
+  root.querySelector('[data-dl]').onclick = async (e) => {
+    const btn = e.currentTarget; btn.disabled = true;
+    const stat = root.querySelector('[data-dlstat]');
+    const { CLIPS } = await import('../../audio/clips.js');
+    const urls = [...new Set(Object.values(CLIPS))].map((f) => `audio/tts/${f}.mp3`);
+    let done = 0, failed = 0;
+    const worker = async () => { while (urls.length) { const u = urls.pop(); try { const r = await fetch(u); if (!r.ok) failed++; } catch { failed++; } done++; if (done % 20 === 0) stat.textContent = `${done} file...`; } };
+    const total = urls.length;
+    await Promise.all([...Array(6)].map(worker));
+    stat.textContent = failed ? `Xong ${total - failed}/${total}, lỗi ${failed} file (thử lại khi có mạng)` : `✅ Đã tải ${total} file`;
+    btn.disabled = false;
+  };
   root.querySelectorAll('[data-theme] button').forEach((b) => (b.onclick = () => { store.setSetting('theme', b.dataset.v); applyTheme(); progressView(root, { toast }); }));
   root.querySelector('[data-export]').onclick = () => {
     const blob = new Blob([store.exportJSON()], { type: 'application/json' });

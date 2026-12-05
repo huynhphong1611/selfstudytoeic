@@ -1,5 +1,7 @@
 // Đọc tiếng Anh bằng giọng máy (Web Speech API) – hoạt động offline trên iPhone/Mac/Windows.
 import { store } from './store.js';
+import { CLIPS } from '../audio/clips.js';
+import { playMedia, stopMedia, unlockMedia } from './audio.js';
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
 const IS_IOS = typeof navigator !== 'undefined' &&
@@ -38,6 +40,7 @@ export function pickVoice(list, lang, gender, ios = IS_IOS) {
 // để các lần phát tự động sau (thẻ từ, bài nghe) không bị chặn.
 let unlocked = false;
 function unlock() {
+  unlockMedia();
   if (unlocked || !synth) return;
   unlocked = true;
   try {
@@ -46,7 +49,7 @@ function unlock() {
     synth.speak(u);
   } catch {}
 }
-if (typeof document !== 'undefined' && synth) {
+if (typeof document !== 'undefined') {
   // Lắng nghe ở pha bubble: nếu nút vừa bấm đã tự phát âm thì không cần mồi nữa (tránh cancel câu vừa đọc).
   ['click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
 }
@@ -65,8 +68,24 @@ function hint() {
   }));
 }
 
-/** Đọc một câu. Trả về Promise khi đọc xong (luôn resolve, kể cả khi lỗi). */
-export function speak(text, { lang, gender, rate } = {}) {
+/** Tên file ghi sẵn cho một câu (nếu có). Giọng nam dùng khóa "M|câu". */
+export function clipFor(text, gender) {
+  if (gender === 'M' && CLIPS['M|' + text]) return `audio/tts/${CLIPS['M|' + text]}.mp3`;
+  return CLIPS[text] ? `audio/tts/${CLIPS[text]}.mp3` : null;
+}
+
+/** Đọc một câu: ưu tiên file ghi sẵn, không có thì dùng giọng đọc của máy. Promise luôn resolve. */
+export function speak(text, opts = {}) {
+  const s = store.settings();
+  const clip = s.voiceSource !== 'tts' ? clipFor(text, opts.gender) : null;
+  if (clip) {
+    const r = Math.min(1.5, Math.max(0.5, (opts.rate || s.rate || 0.9) / 0.9));
+    return playMedia(clip, r).catch(() => speakTTS(text, opts));
+  }
+  return speakTTS(text, opts);
+}
+
+function speakTTS(text, { lang, gender, rate } = {}) {
   return new Promise((resolve) => {
     if (!synth || !text) return resolve();
     unlocked = true;
@@ -108,7 +127,7 @@ export function speak(text, { lang, gender, rate } = {}) {
   });
 }
 
-export function stop() { if (synth && (synth.speaking || synth.pending)) synth.cancel(); }
+export function stop() { stopMedia(); if (synth && (synth.speaking || synth.pending)) synth.cancel(); }
 
 /** Đọc lần lượt nhiều lượt thoại, đổi giọng nam/nữ. */
 export async function speakLines(lines, opts = {}) {

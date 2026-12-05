@@ -2,7 +2,7 @@
 
 - **Slug**: ios-tts-no-sound
 - **Verified**: 2026-12-04
-- **Verdict**: partial
+- **Verdict**: failed
 
 ## Evidence
 
@@ -12,3 +12,7 @@
 ## Why partial
 
 Chưa kiểm thử trên iPhone thật. Đổi thành `verified` sau khi người dùng xác nhận nghe được tiếng trên iPhone.
+
+## Cập nhật 2026-12-05
+
+Người dùng xác nhận sau khi merge PR 3: "trên iphone vẫn không có tiếng". Kết luận đổi thành **failed**. Xử lý tiếp ở `.specify/bugs/ios-audio-prerecorded/`.
